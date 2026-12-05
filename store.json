@@ -603,6 +603,13 @@
       "cmd": "opkg install enigma2-plugin-extensions-chromium"
     },
     {
+      "title": "RobinFlush",
+      "author": "Robin John",
+      "desc": "اداه لتنظيف الرمات",
+      "category": "tools",
+      "cmd": "wget -O /tmp/RobinFlush.ipk "https://github.com/Major309Robin/Addons-E2-Store-/raw/refs/heads/main/RobinFlush.ipk" && opkg install --force-reinstall /tmp/RobinFlush.ipk && rm -f /tmp/RobinFlush.ipk"
+    },
+    {
       "title": "Transmission",
       "author": "Dream Box",
       "desc": "أداة تحميل تورنت متكاملة لأجهزة إنيجما",
