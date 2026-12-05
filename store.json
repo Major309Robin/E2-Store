@@ -607,7 +607,7 @@
       "author": "Robin John",
       "desc": "اداه لتنظيف الرمات",
       "category": "tools",
-      "cmd": "wget -O /tmp/RobinFlush.ipk "https://github.com/Major309Robin/Addons-E2-Store-/raw/refs/heads/main/RobinFlush.ipk" && opkg install --force-reinstall /tmp/RobinFlush.ipk && rm -f /tmp/RobinFlush.ipk"
+      "cmd": "wget -q --no-check-certificate https://raw.githubusercontent.com/Major309Robin/Addons-E2-Store-/refs/heads/main/RobinFlush.ipk -O /tmp/RobinFlush.ipk && opkg install /tmp/RobinFlush.ipk && rm -f /tmp/RobinFlush.ipk"
     },
     {
       "title": "Transmission",
