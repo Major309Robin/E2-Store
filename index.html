@@ -258,7 +258,7 @@
                             </button>
                         </div>
                     </div>
-                    <code id="linkCmd" dir="ltr" class="block w-full bg-slate-100 dark:bg-slate-900 text-[11px] sm:text-xs text-cyan-600 dark:text-cyan-400 rounded-xl p-3 border border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap text-left select-all">wget -O - https://github.com/major79879/E2-Store-Panel/raw/refs/heads/main/installer.sh | sh && cd /tmp && wget --no-check-certificate -O Panel_2.0.1_all.ipk https://major309robin.github.io/E2-Store/Panel_2.0.1_all.ipk && opkg install --force-reinstall Panel_2.0.1_all.ipk</code>
+                    <code id="linkCmd" dir="ltr" class="block w-full bg-slate-100 dark:bg-slate-900 text-[11px] sm:text-xs text-cyan-600 dark:text-cyan-400 rounded-xl p-3 border border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap text-left select-all">cd /tmp && wget --no-check-certificate -O Panel_2.0.1_all.ipk https://major309robin.github.io/E2-Store/Panel_2.0.1_all.ipk && opkg install --force-reinstall Panel_2.0.1_all.ipk</code>
                 </div>
                 </div>
         </section>
@@ -2141,33 +2141,82 @@ async function saveReceiver(e) {
   // ===== scan the network (the receiver does the scanning, a web page cannot) =====
   window.rxScan = async function () {
     $('scanTitle').textContent = L3('الأجهزة على الشبكة', 'Receivers on the network', 'Récepteurs sur le réseau');
-    $('scanList').textContent = ''; $('scanMsg').textContent = L3('جار البحث ...', 'Scanning ...', 'Recherche ...');
+    $('scanList').textContent = ''; $('scanMsg').textContent = L3('جار البحث في الشبكة كلها ...', 'Scanning the whole network ...', 'Recherche sur tout le réseau ...');
     openModal('scanModal');
-    let devices = null;
+    const found = new Map();                                   // every receiver the scan answered for (online)
+    const keyOf = d => normCode(d.code) || d.ip;
+    const addFound = list => (list || []).forEach(d => { if (d && (d.code || d.ip)) found.set(keyOf(d), Object.assign({}, found.get(keyOf(d)) || {}, d)); });
+    let scanned = false;
     try {
       const sameOrigin = location.port === '8765' || (typeof AGENT_SAME_ORIGIN !== 'undefined' && AGENT_SAME_ORIGIN);
-      if (sameOrigin) { const r = await fetch('/scan', { cache: 'no-store' }); devices = (await r.json()).devices; }
-      else if (RX && RX.code) { const m = await linkRun(normCode(RX.code), { t: 'scan' }, null, 60000); if (m && m.code === 0) devices = m.devices; }
-    } catch (e) { devices = null; }
-    if (!devices) { $('scanMsg').textContent = L3('اربط جهازا واحدا أولا (بالكود أو QR) وسيجد المسح بقية الأجهزة على شبكته، أو افتح الموقع من الجهاز نفسه.', 'Link one receiver first (code or QR): Scan then finds the others on its network. Or open the site from the receiver itself.', 'Liez d’abord un récepteur (code ou QR) : la recherche trouve alors les autres sur son réseau. Ou ouvrez le site depuis le récepteur.'); return; }
-    $('scanMsg').textContent = devices.length ? L3('اضغط على جهاز لإضافته', 'Tap a receiver to add it', 'Touchez un récepteur pour l’ajouter') : L3('لم يتم العثور على أجهزة', 'No receivers found', 'Aucun récepteur trouvé');
+      if (sameOrigin) { const r = await fetch('/scan', { cache: 'no-store' }); addFound((await r.json()).devices); scanned = true; }
+      else if (RX && RX.code) {
+        // the receiver streams what it finds in small batches: show them as they arrive
+        const m = await linkRun(normCode(RX.code), { t: 'scan' }, o => { if (o.devices) { addFound(o.devices); drawScan(found, false); } }, 120000);
+        if (m && m.code === 0) { addFound(m.devices); scanned = true; }
+      }
+    } catch (e) {}
+    // nothing linked yet: the page itself looks for receivers (works when the page is opened over http, e.g. from the receiver or a local file)
+    if (!scanned) { try { scanned = await browserScan(addFound, () => drawScan(found, false)); } catch (e) {} }
+    drawScan(found, scanned);
+  };
+  async function browserScan(addFound, progress) {
+    if (location.protocol === 'https:') return false;          // browsers block http requests from https pages: the receiver must do the scan
+    const prefixes = new Set(['192.168.1', '192.168.0', '192.168.2', '192.168.100', '10.0.0', '10.0.1']);
+    const m = location.hostname.match(/^(\d+\.\d+\.\d+)\.\d+$/); if (m) prefixes.add(m[1]);
+    getList().forEach(d => { const q = String(d.ip || '').match(/^(\d+\.\d+\.\d+)\.\d+$/); if (q) prefixes.add(q[1]); });
+    const ips = []; prefixes.forEach(p => { for (let i = 1; i < 255; i++) ips.push(p + '.' + i); });
+    let idx = 0;
+    const worker = async () => {
+      while (idx < ips.length) {
+        const ip = ips[idx++]; const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1200);
+        try { const r = await fetch('http://' + ip + ':8765/ping', { signal: ctl.signal, cache: 'no-store' }); const d = await r.json(); if (d && d.agent) { addFound([{ ip: ip, host: d.host || '', code: '' }]); progress(); } } catch (e) {}
+        clearTimeout(t);
+      }
+    };
+    await Promise.all(Array.from({ length: 48 }, worker));
+    return true;
+  }
+  // draw: everything the scan found + every receiver already saved on this browser (shown as 'not reachable' when the scan did not see it)
+  function drawScan(found, scanned) {
+    const saved = getList();
+    const savedByCode = new Map(saved.filter(d => d.code).map(d => [normCode(d.code), d]));
+    const rows = [];
+    found.forEach(d => rows.push({ ip: d.ip, host: d.host, code: d.code, online: true, saved: savedByCode.has(normCode(d.code)) ? savedByCode.get(normCode(d.code)) : null }));
+    saved.forEach(d => { if (!(d.code && found.has(normCode(d.code))) && !(d.ip && [...found.values()].some(f => f.ip === d.ip))) rows.push({ ip: d.ip, host: d.name, code: d.code, online: false, saved: d }); });
+    const msg = $('scanMsg');
+    if (!scanned && !found.size && !saved.length) { msg.textContent = location.protocol === 'https:'
+      ? L3('المتصفح يمنع المسح من صفحة https. افتح الموقع على الشبكة بالعنوان http://IP-الجهاز:8765 (المسح يشتغل تلقائيا بدون ربط)، أو اربط جهازا واحدا بالكود.', 'Browsers block scanning from an https page. Open the site over http://RECEIVER-IP:8765 (scan then works with nothing linked), or link one receiver by code.', 'Le navigateur bloque la recherche depuis une page https. Ouvrez http://IP-DU-RECEPTEUR:8765 (la recherche marche sans liaison), ou liez un récepteur par code.')
+      : L3('لم يتم العثور على أجهزة على الشبكة', 'No receivers found on the network', 'Aucun récepteur trouvé sur le réseau'); $('scanList').textContent = ''; return; }
+    const on = rows.filter(r => r.online).length;
+    msg.textContent = !scanned && !on
+      ? L3('تعذر المسح الآن — هذه الأجهزة المحفوظة (اضغط لاختيار جهاز)', 'Scan did not answer — these are your saved receivers (tap to select)', 'La recherche n’a pas répondu — vos récepteurs enregistrés (touchez pour choisir)')
+      : L3('تم العثور على ' + on + ' جهاز · اضغط على جهاز لإضافته أو اختياره', on + ' found · tap a receiver to add or select it', on + ' trouvé(s) · touchez un récepteur pour l’ajouter ou le choisir');
     const box = $('scanList'); box.textContent = '';
-    const have = getList().map(d => normCode(d.code));
-    devices.forEach(d => {
+    rows.sort((a, b) => (b.online - a.online) || String(a.ip || '').localeCompare(String(b.ip || ''), undefined, { numeric: true }));
+    rows.forEach(d => {
       const row = document.createElement('div');
-      row.className = 'flex items-center gap-3 p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-cyan-500';
-      const ic = document.createElement('div'); ic.className = 'w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center'; ic.innerHTML = '<i class="fa-solid fa-tv"></i>';
+      row.className = 'flex items-center gap-3 p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-cyan-500' + (d.online ? '' : ' opacity-60');
+      const ic = document.createElement('div'); ic.className = 'w-10 h-10 rounded-xl flex items-center justify-center ' + (d.online ? 'bg-cyan-500/10 text-cyan-400' : 'bg-slate-500/10 text-slate-400'); ic.innerHTML = '<i class="fa-solid fa-tv"></i>';
       const info = document.createElement('div'); info.className = 'flex-1 min-w-0 truncate';
-      const ip = document.createElement('span'); ip.className = 'font-semibold text-sm'; ip.dir = 'ltr'; ip.textContent = d.ip;
+      const ip = document.createElement('span'); ip.className = 'font-semibold text-sm'; ip.dir = 'ltr'; ip.textContent = d.ip || (d.code ? 'link ' + pretty(d.code).slice(0, 5) : '');
       const nm = document.createElement('span'); nm.className = 'font-light text-[11px] text-slate-400 mx-2'; nm.textContent = d.host || '';
       info.append(ip, nm);
-      const badge = document.createElement('span'); badge.className = 'text-[10px] px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400';
-      if (have.includes(normCode(d.code))) badge.textContent = L3('مربوط', 'Linked', 'Lié'); else badge.className = 'hidden';
+      const badge = document.createElement('span'); badge.className = 'text-[10px] px-2 py-1 rounded-lg ' + (d.online ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-slate-400');
+      badge.textContent = d.online ? (d.saved ? L3('مربوط · متصل', 'Linked · online', 'Lié · en ligne') : L3('متصل', 'Online', 'En ligne')) : L3('خارج الشبكة', 'Not reachable', 'Injoignable');
       row.append(ic, info, badge);
-      row.onclick = async () => { const ok = await linkNewDevice(d.code, d.ip, d.host); if (ok) closeModal('scanModal'); };
+      row.onclick = async () => {
+        if (d.saved) { chooseRx(d.saved.uid); closeModal('scanModal'); return; }
+        if (!d.code && d.ip) {                                   // found by address only (no link code): save it by IP
+          const list = getList(); let dev = list.find(x => x.ip === d.ip);
+          if (!dev) { dev = { uid: mkuid(), name: d.host || d.ip, ip: d.ip, code: '', user: 'root', pass: '', webPort: 8765 }; list.push(dev); putList(list); }
+          setActive(dev); testDevice(dev); renderPicker(); closeModal('scanModal'); return;
+        }
+        const ok = await linkNewDevice(d.code, d.ip, d.host); if (ok) closeModal('scanModal');
+      };
       box.append(row);
     });
-  };
+  }
 
   // ===== QR: camera or uploaded picture =====
   let qrStream = null, qrTimer = null;
