@@ -158,13 +158,19 @@
                     <span id="rxLabel" class="hidden sm:inline"><span data-i18n="rx_btn">ربط الرسيفر</span></span>
                 </button>
 
-                
+                <!-- Device tools: Files / Terminal / Dashboard / Notifications -->
+                <div class="flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 p-1">
+                    <button onclick="showView('files')" title="Files" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-folder-open"></i></button>
+                    <button onclick="showView('terminal')" title="Terminal" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-terminal"></i></button>
+                    <button onclick="showView('dash')" title="Dashboard" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-gauge-high"></i></button>
+                    <button onclick="showView('notif')" title="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-bell"></i><span id="notifDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span></button>
+                </div>
             </div>
         </div>
     </header>
 
     <!-- Main Content Area -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+    <main id="storeMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
 
         <!-- HERO INTRO SECTION -->
         <section class="relative rounded-3xl overflow-hidden glass-panel border border-slate-200 dark:border-slate-800/80 p-6 sm:p-10">
@@ -258,7 +264,7 @@
                             </button>
                         </div>
                     </div>
-                    <code id="linkCmd" dir="ltr" class="block w-full bg-slate-100 dark:bg-slate-900 text-[11px] sm:text-xs text-cyan-600 dark:text-cyan-400 rounded-xl p-3 border border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap text-left select-all">cd /tmp && wget --no-check-certificate -O Panel_2.0.1_all.ipk https://major309robin.github.io/E2-Store/Panel_2.0.1_all.ipk && opkg install --force-reinstall Panel_2.0.1_all.ipk</code>
+                    <code id="linkCmd" dir="ltr" class="block w-full bg-slate-100 dark:bg-slate-900 text-[11px] sm:text-xs text-cyan-600 dark:text-cyan-400 rounded-xl p-3 border border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap text-left select-all">wget -O - https://github.com/major79879/E2-Store-Panel/raw/refs/heads/main/installer.sh | sh && cd /tmp && wget --no-check-certificate -O Panel_2.0.1_all.ipk https://major309robin.github.io/E2-Store/Panel_2.0.1_all.ipk && opkg install --force-reinstall Panel_2.0.1_all.ipk</code>
                 </div>
                 </div>
         </section>
@@ -298,7 +304,7 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="border-t border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 mt-16 transition-colors duration-300">
+    <footer id="siteFooter" class="border-t border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 mt-16 transition-colors duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
             <div class="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:ltr:text-left md:rtl:text-right">
                 <div class="space-y-2">
@@ -326,6 +332,85 @@
 
     <!-- PAGE: ITEM DETAILS (hash route #item-ID) -->
     <div id="detailPage" class="fixed inset-0 z-40 hidden overflow-y-auto bg-slate-50 dark:bg-darkbg text-slate-800 dark:text-slate-100"></div>
+
+    <!-- PAGE: FILE MANAGER -->
+    <div id="filesPage" class="fixed inset-0 z-40 hidden flex-col bg-slate-50 dark:bg-darkbg text-slate-800 dark:text-slate-100">
+        <div class="shrink-0 border-b border-slate-200 dark:border-slate-800 p-3 flex flex-wrap items-center gap-2">
+            <button onclick="showView('store')" class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <div id="filesCrumb" dir="ltr" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto text-xs sm:text-sm font-mono whitespace-nowrap"></div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="fmRefresh()" title="Refresh" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-cyan-500"><i class="fa-solid fa-rotate"></i></button>
+                <button onclick="fmNewFolder()" title="New folder" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-cyan-500"><i class="fa-solid fa-folder-plus"></i></button>
+                <button onclick="fmUploadClick()" title="Upload" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-cyan-500"><i class="fa-solid fa-upload"></i></button>
+                <input type="file" id="fmUploadInput" class="hidden" multiple onchange="fmUpload(this.files)">
+                <button onclick="fmMoveSelected()" id="fmMoveBtn" title="Move" disabled class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-cyan-500 disabled:opacity-30"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
+                <button onclick="fmDeleteSelected()" id="fmDelBtn" title="Delete" disabled class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-rose-500 disabled:opacity-30"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </div>
+        <div id="fmMsg" class="shrink-0 px-4 py-2 text-xs text-slate-500"></div>
+        <div id="filesList" class="flex-1 overflow-y-auto px-2 sm:px-4 pb-6 space-y-0.5"></div>
+    </div>
+
+    <!-- PAGE: TERMINAL -->
+    <div id="terminalPage" class="fixed inset-0 z-40 hidden flex-col bg-[#0b0f17] text-slate-100">
+        <div class="shrink-0 border-b border-slate-800 p-3 flex items-center gap-2">
+            <button onclick="showView('store')" class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex-1 min-w-0 text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-terminal text-emerald-400"></i> <span id="termTitle">Terminal</span></div>
+            <button onclick="termRestart()" title="Restart session" class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center hover:text-cyan-400"><i class="fa-solid fa-rotate-right"></i></button>
+            <button onclick="termSendCtrlC()" title="Ctrl+C" class="px-3 h-9 rounded-xl bg-slate-800 text-xs font-bold hover:text-rose-400">Ctrl+C</button>
+        </div>
+        <div id="termOut" class="flex-1 overflow-y-auto p-3 font-mono text-[12.5px] leading-[1.45] whitespace-pre-wrap break-all"></div>
+        <form id="termForm" onsubmit="return termSubmit(event)" class="shrink-0 border-t border-slate-800 p-2 flex items-center gap-2">
+            <span class="font-mono text-emerald-400 text-sm shrink-0 ps-1">$</span>
+            <input id="termInput" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"
+                   class="flex-1 min-w-0 bg-transparent font-mono text-sm text-slate-100 focus:outline-none" placeholder="type a command ...">
+        </form>
+    </div>
+
+    <!-- PAGE: DASHBOARD -->
+    <div id="dashPage" class="fixed inset-0 z-40 hidden flex-col bg-slate-50 dark:bg-darkbg text-slate-800 dark:text-slate-100 overflow-y-auto">
+        <div class="shrink-0 border-b border-slate-200 dark:border-slate-800 p-3 flex items-center gap-2 sticky top-0 bg-slate-50 dark:bg-darkbg z-10">
+            <button onclick="showView('store')" class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex-1 text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-gauge-high text-cyan-400"></i> <span id="dashTitle">Dashboard</span></div>
+        </div>
+        <div id="dashBody" class="p-4 max-w-3xl mx-auto w-full space-y-4"></div>
+    </div>
+
+    <!-- PAGE: NOTIFICATIONS -->
+    <div id="notifPage" class="fixed inset-0 z-40 hidden flex-col bg-slate-50 dark:bg-darkbg text-slate-800 dark:text-slate-100 overflow-y-auto">
+        <div class="shrink-0 border-b border-slate-200 dark:border-slate-800 p-3 flex items-center gap-2 sticky top-0 bg-slate-50 dark:bg-darkbg z-10">
+            <button onclick="showView('store')" class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex-1 text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-bell text-cyan-400"></i> <span id="notifTitle">Notifications</span></div>
+        </div>
+        <div id="notifBody" class="p-4 max-w-2xl mx-auto w-full space-y-2"></div>
+    </div>
+
+    <!-- MODAL: TEXT EDITOR (Notepad-style open/edit/save) -->
+    <div id="editorModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-white dark:bg-darkbg-card rounded-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700">
+            <div class="shrink-0 p-3 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                <i class="fa-solid fa-file-pen text-cyan-500"></i>
+                <span id="editorPath" dir="ltr" class="flex-1 min-w-0 truncate text-xs sm:text-sm font-mono"></span>
+                <span id="editorMsg" class="text-xs text-slate-400"></span>
+                <button onclick="editorSave()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold"><i class="fa-solid fa-floppy-disk"></i> <span id="editorSaveLabel">Save</span></button>
+                <button onclick="closeModal('editorModal')" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <textarea id="editorText" dir="ltr" spellcheck="false"
+                class="flex-1 w-full p-3 font-mono text-[13px] leading-relaxed bg-slate-50 dark:bg-[#0b0f17] text-slate-800 dark:text-slate-100 focus:outline-none resize-none"></textarea>
+        </div>
+    </div>
+
+    <!-- MODAL: MOVE TO -->
+    <div id="moveModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-white dark:bg-darkbg-card rounded-2xl w-full max-w-md p-5 space-y-3 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-sm" id="moveModalTitle">Move to…</h3>
+            <input id="moveDestInput" dir="ltr" class="w-full bg-slate-100 dark:bg-slate-900 text-sm rounded-xl px-3 py-2.5 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-cyan-500">
+            <div class="flex gap-2 justify-end pt-1">
+                <button onclick="closeModal('moveModal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Cancel</button>
+                <button onclick="fmMoveConfirm()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold">Move</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL: DETAILS -->
     <div id="commandModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md overflow-y-auto">
@@ -2284,6 +2369,442 @@ async function saveReceiver(e) {
     if (!getList().length) openRxForm(null);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
+// ================================================================================================
+// DEVICE TOOLS: Files / Terminal / Dashboard / Notifications
+// Talks to the same per-device agent as the rest of the site: a direct fetch() to the receiver's
+// own HTTP port (8765) when reachable, or the ntfy.sh relay (linkRun) when linked by code.
+// ================================================================================================
+(function () {
+  const TT = (ar, en, fr) => (typeof currentLang !== 'undefined' && currentLang === 'ar') ? ar : ((typeof currentLang !== 'undefined' && currentLang === 'fr') ? fr : en);
+
+  async function postJSON(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+  async function getJSON(url) {
+    const r = await fetch(url, { cache: 'no-store' });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+
+  function haveDevice() { return !!(typeof RX !== 'undefined' && RX && (RX.code || RX.ip)); }
+  function viaRelay() { return !!(RX && RX.mode === 'link' && RX.code); }
+
+  // One call that works the same whether the device is linked by code (ntfy relay) or reachable
+  // directly (same network / opened from the receiver itself). `onChunk` is only used by the two
+  // streaming ops (fs_read, term_read) when running over the relay, where output arrives in pieces.
+  async function callAgent(op, params) {
+    params = params || {};
+    if (!haveDevice()) throw new Error(TT('اربط جهازا أولا', 'Link a receiver first', 'Liez un récepteur d’abord'));
+    if (RX.mode === 'owif' || RX.mode === 'ssh') throw new Error(TT('هذه الميزة تحتاج الاتصال بكود الربط أو بنفس الشبكة، لا بوضع OpenWebif/SSH', 'This needs the link code or same-network connection, not OpenWebif/SSH mode', 'Ceci nécessite le code de liaison ou le même réseau, pas le mode OpenWebif/SSH'));
+    if (viaRelay()) {
+      if (op === 'fs_read' || op === 'term_read') {
+        let acc = '';
+        const m = await linkRun(RX.code, Object.assign({ t: op }, params), o => { if (o.chunk !== undefined) acc += o.chunk; }, 30000);
+        if (m.code !== 0) throw new Error(m.error || ('exit ' + m.code));
+        return op === 'fs_read' ? { path: m.path, text: acc } : { data: acc, dead: m.dead };
+      }
+      const m = await linkRun(RX.code, Object.assign({ t: op }, params), null, 30000);
+      if (m.code !== 0) throw new Error(m.error || ('exit ' + m.code));
+      if (op === 'fs_list') return m.result;
+      if (op === 'stats') return m.stats;
+      if (op === 'notifications') return { items: m.items };
+      if (op === 'term_open') return { session: m.session };
+      return m;
+    }
+    const base = agentBase(RX);
+    switch (op) {
+      case 'stats': return getJSON(base + '/stats');
+      case 'notifications': return getJSON(base + '/notifications');
+      case 'fs_list': return getJSON(base + '/fs/list?path=' + encodeURIComponent(params.path || '/'));
+      case 'fs_read': return getJSON(base + '/fs/read?path=' + encodeURIComponent(params.path));
+      case 'fs_mkdir': return postJSON(base + '/fs/mkdir', params);
+      case 'fs_rename': return postJSON(base + '/fs/rename', params);
+      case 'fs_move': return postJSON(base + '/fs/move', params);
+      case 'fs_delete': return postJSON(base + '/fs/delete', params);
+      case 'fs_write': return postJSON(base + '/fs/write', params);
+      case 'term_open': return postJSON(base + '/term/open', params);
+      case 'term_write': return postJSON(base + '/term/write', params);
+      case 'term_read': return getJSON(base + '/term/read?session=' + encodeURIComponent(params.session));
+      case 'term_resize': return postJSON(base + '/term/resize', params);
+      case 'term_close': return postJSON(base + '/term/close', params);
+    }
+  }
+  window.__deviceToolsAgent = callAgent;
+
+  // ---------------------------------------------------------------- view switcher
+  const VIEWS = ['store', 'files', 'terminal', 'dash', 'notif'];
+  let currentView = 'store';
+  window.showView = function (name) {
+    if (name !== 'store' && !haveDevice()) { showToast(TT('اربط جهازا أولا', 'Link a receiver first', 'Liez un récepteur d’abord')); openRxPicker(); return; }
+    currentView = name;
+    document.getElementById('storeMain').style.display = name === 'store' ? '' : 'none';
+    const foot = document.getElementById('siteFooter'); if (foot) foot.style.display = name === 'store' ? '' : 'none';
+    ['files', 'terminal', 'dash', 'notif'].forEach(v => {
+      const el = document.getElementById(v + 'Page');
+      if (!el) return;
+      el.style.display = (v === name) ? 'flex' : 'none';
+    });
+    if (name === 'files' && !fmState.loaded) fmList(fmState.path);
+    if (name === 'terminal') termEnsure();
+    if (name === 'dash') dashStart();
+    if (name === 'notif') notifLoad();
+    if (name !== 'dash') dashStop();
+    if (name !== 'terminal') termStopPolling();
+  };
+
+  function fmtBytes(n) {
+    if (!n && n !== 0) return '';
+    const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; let v = n;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return (i === 0 ? v : v.toFixed(1)) + ' ' + u[i];
+  }
+  function fmtDate(ts) { try { return new Date(ts * 1000).toLocaleString(); } catch (e) { return ''; } }
+
+  // ================================================================================================ FILE MANAGER
+  const fmState = { path: '/', entries: [], selected: new Set(), loaded: false };
+
+  window.fmRefresh = function () { fmList(fmState.path); };
+
+  async function fmList(path) {
+    const box = document.getElementById('filesList'), msg = document.getElementById('fmMsg');
+    msg.textContent = TT('جار التحميل...', 'Loading...', 'Chargement...');
+    try {
+      const r = await callAgent('fs_list', { path: path });
+      fmState.path = r.path; fmState.entries = r.entries || []; fmState.selected.clear(); fmState.loaded = true;
+      fmState.parent = r.parent;
+      renderCrumb(r.path);
+      renderList();
+      msg.textContent = fmState.entries.length + ' ' + TT('عنصر', 'items', 'éléments');
+    } catch (e) {
+      msg.textContent = TT('تعذر فتح هذا المسار: ', 'Could not open this path: ', 'Impossible d’ouvrir ce chemin : ') + e.message;
+      box.innerHTML = '';
+    }
+    updateFmButtons();
+  }
+
+  function renderCrumb(path) {
+    const box = document.getElementById('filesCrumb'); box.innerHTML = '';
+    const parts = path.split('/').filter(Boolean);
+    const mk = (label, p) => {
+      const b = document.createElement('button');
+      b.className = 'px-2 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 shrink-0';
+      b.textContent = label; b.onclick = () => fmList(p);
+      return b;
+    };
+    box.appendChild(mk('/', '/'));
+    let acc = '';
+    parts.forEach(p => { acc += '/' + p; box.appendChild(document.createTextNode('/')); box.appendChild(mk(p, acc)); });
+  }
+
+  function iconFor(e) {
+    if (e.dir) return 'fa-folder text-amber-400';
+    if (e.exec) return 'fa-gear text-emerald-400';
+    const ext = (e.name.split('.').pop() || '').toLowerCase();
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) return 'fa-image text-purple-400';
+    if (['mp4', 'mkv', 'avi', 'ts', 'mov'].includes(ext)) return 'fa-film text-rose-400';
+    if (['mp3', 'wav', 'ogg', 'flac'].includes(ext)) return 'fa-music text-sky-400';
+    if (['zip', 'tar', 'gz', 'ipk', 'deb'].includes(ext)) return 'fa-box-archive text-slate-400';
+    return 'fa-file text-slate-400';
+  }
+
+  function renderList() {
+    const box = document.getElementById('filesList'); box.innerHTML = '';
+    const rows = fmState.entries.slice().sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name));
+    if (fmState.parent !== null && fmState.parent !== undefined) {
+      const up = document.createElement('div');
+      up.className = 'flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 cursor-pointer text-sm';
+      up.innerHTML = '<span class="w-5"></span><i class="fa-solid fa-turn-up text-slate-400 w-5 text-center"></i><span>..</span>';
+      up.onclick = () => fmList(fmState.parent);
+      box.appendChild(up);
+    }
+    rows.forEach(e => {
+      const full = (fmState.path === '/' ? '' : fmState.path) + '/' + e.name;
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 text-sm group';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'w-4 h-4 shrink-0 accent-cyan-500';
+      cb.onchange = () => { if (cb.checked) fmState.selected.add(full); else fmState.selected.delete(full); updateFmButtons(); };
+      const ic = document.createElement('i'); ic.className = 'fa-solid ' + iconFor(e) + ' w-5 text-center shrink-0';
+      const name = document.createElement('span'); name.className = 'flex-1 min-w-0 truncate'; name.textContent = e.name;
+      const meta = document.createElement('span'); meta.className = 'text-[11px] text-slate-400 shrink-0 hidden sm:inline'; meta.textContent = e.dir ? '' : fmtBytes(e.size);
+      const openBtn = document.createElement('button');
+      openBtn.className = 'opacity-0 group-hover:opacity-100 shrink-0 w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center'; openBtn.title = 'Rename';
+      openBtn.innerHTML = '<i class="fa-solid fa-pen text-[11px] text-slate-400"></i>';
+      openBtn.onclick = (ev) => { ev.stopPropagation(); fmRename(full, e.name); };
+      row.append(cb, ic, name, meta, openBtn);
+      row.onclick = (ev) => { if (ev.target === cb) return; fmOpen(full, e); };
+      box.appendChild(row);
+    });
+  }
+
+  function updateFmButtons() {
+    const n = fmState.selected.size;
+    document.getElementById('fmMoveBtn').disabled = n === 0;
+    document.getElementById('fmDelBtn').disabled = n === 0;
+  }
+
+  async function fmOpen(full, e) {
+    if (e.dir) { fmList(full); return; }
+    const texty = /\.(txt|conf|cfg|ini|sh|py|xml|json|log|html?|css|js|md|ya?ml|service|list|repo|pl|pm|c|h|cpp|csv|tsv|inc|tpl|po|pot|desktop|env)$/i.test(e.name) || !e.name.includes('.');
+    if (texty && e.size < 2 * 1024 * 1024) {
+      try {
+        const r = await callAgent('fs_read', { path: full });
+        openEditor(full, r.text);
+      } catch (err) { showToast(err.message); }
+      return;
+    }
+    // binary or large: offer it as a download, or let the person decide how to run it
+    const base = (RX.mode !== 'link') ? agentBase(RX) : null;
+    if (base) {
+      const a = document.createElement('a'); a.href = base + '/fs/download?path=' + encodeURIComponent(full); a.download = e.name; a.click();
+    } else if (e.exec || confirm((TT('تشغيل هذا الملف في الترمنال؟', 'Run this file in the terminal?', 'Exécuter ce fichier dans le terminal ?')) + '\n' + full)) {
+      showView('terminal');
+      await termEnsure();
+      termSendLine((e.exec ? '"' + full + '"' : 'xdg-open "' + full + '" 2>/dev/null || cat "' + full + '"'));
+    } else {
+      showToast(TT('افتح الموقع من شبكة الجهاز لتحميل الملفات الكبيرة', 'Open the site on the receiver’s own network to download large/binary files', 'Ouvrez le site sur le réseau du récepteur pour télécharger ce fichier'));
+    }
+  }
+
+  window.fmNewFolder = async function () {
+    const name = prompt(TT('اسم المجلد الجديد', 'New folder name', 'Nom du nouveau dossier'));
+    if (!name) return;
+    try { await callAgent('fs_mkdir', { path: fmState.path.replace(/\/$/, '') + '/' + name }); fmList(fmState.path); }
+    catch (e) { showToast(e.message); }
+  };
+
+  window.fmRename = async function (full, oldName) {
+    const name = prompt(TT('اسم جديد', 'New name', 'Nouveau nom'), oldName);
+    if (!name || name === oldName) return;
+    const dest = full.slice(0, full.length - oldName.length) + name;
+    try { await callAgent('fs_rename', { old: full, new: dest }); fmList(fmState.path); }
+    catch (e) { showToast(e.message); }
+  };
+
+  window.fmDeleteSelected = async function () {
+    const paths = Array.from(fmState.selected);
+    if (!paths.length) return;
+    if (!confirm(TT('حذف ', 'Delete ', 'Supprimer ') + paths.length + TT(' عنصر؟ لا يمكن التراجع', ' item(s)? This cannot be undone', ' élément(s) ? Action irréversible'))) return;
+    try { await callAgent('fs_delete', { paths: paths }); fmList(fmState.path); }
+    catch (e) { showToast(e.message); }
+  };
+
+  window.fmMoveSelected = function () {
+    if (!fmState.selected.size) return;
+    document.getElementById('moveDestInput').value = fmState.path;
+    openModal('moveModal');
+  };
+  window.fmMoveConfirm = async function () {
+    const dest = document.getElementById('moveDestInput').value.trim();
+    if (!dest) return;
+    try { await callAgent('fs_move', { paths: Array.from(fmState.selected), dest: dest }); closeModal('moveModal'); fmList(fmState.path); }
+    catch (e) { showToast(e.message); }
+  };
+
+  window.fmUploadClick = function () { document.getElementById('fmUploadInput').click(); };
+  window.fmUpload = async function (files) {
+    if (!files || !files.length) return;
+    if (RX.mode === 'link') { showToast(TT('الرفع متاح فقط على شبكة الجهاز (افتح الموقع من الرسيفر)', 'Upload works only on the receiver’s own network (open the site from the receiver)', 'Le téléversement ne marche que sur le réseau du récepteur')); return; }
+    const base = agentBase(RX);
+    for (const f of Array.from(files)) {
+      try {
+        const buf = await f.arrayBuffer();
+        const r = await fetch(base + '/fs/upload?path=' + encodeURIComponent(fmState.path) + '&name=' + encodeURIComponent(f.name), { method: 'POST', body: buf });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      } catch (e) { showToast(f.name + ': ' + e.message); }
+    }
+    fmList(fmState.path);
+  };
+
+  // ---- text editor (Notepad-style open / edit / save) ----
+  let editorPath = null;
+  function openEditor(path, text) {
+    editorPath = path;
+    document.getElementById('editorPath').textContent = path;
+    document.getElementById('editorMsg').textContent = '';
+    document.getElementById('editorText').value = text;
+    openModal('editorModal');
+  }
+  window.editorSave = async function () {
+    if (!editorPath) return;
+    const msg = document.getElementById('editorMsg');
+    msg.textContent = TT('جار الحفظ...', 'Saving...', 'Enregistrement...');
+    try {
+      await callAgent('fs_write', { path: editorPath, text: document.getElementById('editorText').value });
+      msg.textContent = TT('تم الحفظ', 'Saved', 'Enregistré');
+      setTimeout(() => { msg.textContent = ''; }, 1500);
+    } catch (e) { msg.textContent = e.message; }
+  };
+
+  // ================================================================================================ TERMINAL
+  const termState = { session: null, timer: null, history: [], histIdx: -1 };
+
+  function ansiToHtml(s) {
+    s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    s = s.replace(/\x1b\][^\x07]*\x07/g, '');                 // OSC (window title) sequences
+    s = s.replace(/\x1b\[\?2004[hl]/g, '');                   // bracketed-paste toggles
+    const colors = { 30: '#64748b', 31: '#f87171', 32: '#4ade80', 33: '#facc15', 34: '#60a5fa', 35: '#c084fc', 36: '#22d3ee', 37: '#e2e8f0', 90: '#94a3b8', 91: '#fca5a5', 92: '#86efac', 93: '#fde047', 94: '#93c5fd', 95: '#d8b4fe', 96: '#67e8f9', 97: '#f8fafc' };
+    let open = false, out = '';
+    const parts = s.split(/\x1b\[([0-9;]*)m/);
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 0) { out += parts[i]; continue; }
+      const codes = parts[i].split(';').filter(Boolean).map(Number);
+      if (!codes.length || codes.includes(0)) { if (open) { out += '</span>'; open = false; } continue; }
+      const col = codes.find(c => colors[c]);
+      if (col !== undefined) { if (open) out += '</span>'; out += '<span style="color:' + colors[col] + '">'; open = true; }
+    }
+    if (open) out += '</span>';
+    return out.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\r\n/g, '\n');
+  }
+
+  async function termEnsure() {
+    document.getElementById('termTitle').textContent = (RX && (RX.name || RX.ip)) || 'Terminal';
+    if (termState.session) { termStartPolling(); return; }
+    const out = document.getElementById('termOut');
+    out.textContent = TT('جار فتح الترمنال...', 'Opening terminal...', 'Ouverture du terminal...');
+    try {
+      const r = await callAgent('term_open', { cols: 100, rows: 30 });
+      termState.session = r.session;
+      out.textContent = '';
+      termStartPolling();
+      document.getElementById('termInput').focus();
+    } catch (e) { out.textContent = e.message; }
+  }
+  window.termRestart = async function () {
+    if (termState.session) { try { await callAgent('term_close', { session: termState.session }); } catch (e) {} }
+    termState.session = null; termStopPolling();
+    document.getElementById('termOut').textContent = '';
+    termEnsure();
+  };
+  function termStartPolling() {
+    termStopPolling();
+    termState.timer = setInterval(termPoll, 450);
+  }
+  function termStopPolling() { if (termState.timer) { clearInterval(termState.timer); termState.timer = null; } }
+  async function termPoll() {
+    if (!termState.session) return;
+    try {
+      const r = await callAgent('term_read', { session: termState.session });
+      if (r.data) appendTerm(r.data);
+      if (r.dead) { termStopPolling(); appendTerm('\n[process exited]\n'); }
+    } catch (e) { /* transient network hiccup: try again next tick */ }
+  }
+  function appendTerm(text) {
+    const out = document.getElementById('termOut');
+    const atBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 30;
+    const span = document.createElement('span'); span.innerHTML = ansiToHtml(text);
+    out.appendChild(span);
+    while (out.childNodes.length > 2000) out.removeChild(out.firstChild);
+    if (atBottom) out.scrollTop = out.scrollHeight;
+  }
+  window.termSubmit = function (ev) {
+    ev.preventDefault();
+    const inp = document.getElementById('termInput');
+    const line = inp.value;
+    termState.history.push(line); termState.histIdx = termState.history.length;
+    inp.value = '';
+    termSendLine(line);
+    return false;
+  };
+  async function termSendLine(line) {
+    if (!termState.session) await termEnsure();
+    try { await callAgent('term_write', { session: termState.session, data: line + '\n' }); termPoll(); }
+    catch (e) { appendTerm('\n[' + e.message + ']\n'); }
+  }
+  window.termSendCtrlC = async function () {
+    if (!termState.session) return;
+    try { await callAgent('term_write', { session: termState.session, data: '\x03' }); } catch (e) {}
+  };
+  document.addEventListener('keydown', function (ev) {
+    if (currentView !== 'terminal') return;
+    const inp = document.getElementById('termInput');
+    if (document.activeElement !== inp) return;
+    if (ev.key === 'ArrowUp') { if (termState.histIdx > 0) { termState.histIdx--; inp.value = termState.history[termState.histIdx] || ''; } ev.preventDefault(); }
+    else if (ev.key === 'ArrowDown') { if (termState.histIdx < termState.history.length) { termState.histIdx++; inp.value = termState.history[termState.histIdx] || ''; } ev.preventDefault(); }
+  });
+
+  // ================================================================================================ DASHBOARD
+  let dashTimer = null;
+  function dashStart() { dashTick(); dashTimer = setInterval(dashTick, 2000); }
+  function dashStop() { if (dashTimer) { clearInterval(dashTimer); dashTimer = null; } }
+  let lastNet = null;
+  async function dashTick() {
+    document.getElementById('dashTitle').textContent = (RX && (RX.name || RX.ip)) || 'Dashboard';
+    const body = document.getElementById('dashBody');
+    try {
+      const s = await callAgent('stats');
+      let dl = '-', ul = '-';
+      if (lastNet && s.net_ts > lastNet.ts) {
+        const dt = Math.max(0.5, s.net_ts - lastNet.ts);
+        dl = kbit(Math.max(0, s.net_rx - lastNet.rx) / dt); ul = kbit(Math.max(0, s.net_tx - lastNet.tx) / dt);
+      }
+      lastNet = { rx: s.net_rx, tx: s.net_tx, ts: s.net_ts };
+      const pct = Math.round((s.ram_used || 0) * 100);
+      const tcol = s.temp == null ? '' : (s.temp < 60 ? 'text-emerald-400' : (s.temp < 78 ? 'text-amber-400' : 'text-rose-400'));
+      body.innerHTML = `
+        <div class="glass-panel rounded-2xl p-4 border border-slate-200 dark:border-slate-700/50">
+          <div class="text-xs text-slate-400 font-semibold mb-1">${TT('الجهاز', 'DEVICE', 'APPAREIL')}</div>
+          <div class="font-bold text-lg">${esc(s.model)}</div>
+          <div class="text-sm text-slate-400">${esc(s.image)}</div>
+          <div class="text-sm text-sky-400 mt-1">Python ${esc(s.python)} &nbsp; MAC ${esc(s.mac)}</div>
+          <div class="text-sm mt-0.5">${esc(s.cpu)}</div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="glass-panel rounded-2xl p-3 border border-slate-200 dark:border-slate-700/50"><div class="text-[11px] text-slate-400 font-semibold">TEMP</div><div class="text-xl font-extrabold ${tcol}">${s.temp == null ? 'N/A' : Math.round(s.temp) + ' °C'}</div></div>
+          <div class="glass-panel rounded-2xl p-3 border border-slate-200 dark:border-slate-700/50"><div class="text-[11px] text-slate-400 font-semibold">CPU</div><div class="text-xl font-extrabold text-cyan-400">${s.load1 == null ? 'N/A' : s.load1.toFixed(2)}</div></div>
+          <div class="glass-panel rounded-2xl p-3 border border-slate-200 dark:border-slate-700/50"><div class="text-[11px] text-slate-400 font-semibold">FAN</div><div class="text-xl font-extrabold">${s.fan == null ? 'N/A' : s.fan}</div></div>
+          <div class="glass-panel rounded-2xl p-3 border border-slate-200 dark:border-slate-700/50"><div class="text-[11px] text-slate-400 font-semibold">${TT('المدة', 'UPTIME', 'DURÉE')}</div><div class="text-xl font-extrabold">${esc(s.uptime)}</div></div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4 border border-slate-200 dark:border-slate-700/50 space-y-3">
+          <div class="flex items-center gap-4">
+            <div class="relative w-20 h-20 shrink-0">
+              <svg viewBox="0 0 36 36" class="w-20 h-20 -rotate-90"><path d="M18 2a16 16 0 010 32 16 16 0 010-32" fill="none" stroke="#334155" stroke-width="3"/><path d="M18 2a16 16 0 010 32 16 16 0 010-32" fill="none" stroke="#22d3ee" stroke-width="3" stroke-dasharray="${pct},100"/></svg>
+              <div class="absolute inset-0 flex items-center justify-center text-sm font-extrabold">${pct}%</div>
+            </div>
+            <div><div class="text-xs text-slate-400 font-semibold">RAM</div><div class="font-bold">${esc(s.ram_text)}</div></div>
+          </div>
+          ${(s.storage || []).map(d => `<div><div class="flex justify-between text-xs mb-1"><span class="font-semibold">${esc(d.label)}</span><span class="text-slate-400">${fmtBytes(d.free)} ${TT('متاح', 'free', 'libre')}</span></div><div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style="width:${Math.round(d.used * 100)}%"></div></div></div>`).join('')}
+        </div>
+        <div class="glass-panel rounded-2xl p-4 border border-slate-200 dark:border-slate-700/50 flex flex-wrap items-center gap-6">
+          <div><div class="text-[11px] text-slate-400 font-semibold">${TT('الشبكة', 'NETWORK', 'RÉSEAU')}</div><div class="font-bold">${esc(s.ip || '-')}</div><div class="text-xs text-slate-400">${esc(s.iface_label || '')}</div></div>
+          <div><div class="text-[11px] text-slate-400 font-semibold">${TT('تحميل', 'DOWNLOAD', 'RÉCEPTION')}</div><div class="font-bold text-cyan-400">${dl}</div></div>
+          <div><div class="text-[11px] text-slate-400 font-semibold">${TT('رفع', 'UPLOAD', 'ENVOI')}</div><div class="font-bold text-amber-400">${ul}</div></div>
+        </div>`;
+    } catch (e) {
+      body.innerHTML = '<div class="text-sm text-rose-400">' + esc(e.message) + '</div>';
+    }
+  }
+  function kbit(bps) { const kb = bps * 8 / 1000; return (kb >= 1000 ? (kb / 1000).toFixed(1) + ' Mbit/s' : Math.round(kb) + ' kbit/s'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  // ================================================================================================ NOTIFICATIONS
+  window.notifLoad = async function () {
+    document.getElementById('notifTitle').textContent = TT('الإشعارات', 'Notifications', 'Notifications');
+    const body = document.getElementById('notifBody');
+    body.innerHTML = '<div class="text-sm text-slate-400">' + TT('جار التحميل...', 'Loading...', 'Chargement...') + '</div>';
+    try {
+      const r = await callAgent('notifications');
+      const items = r.items || [];
+      document.getElementById('notifDot').classList.toggle('hidden', items.length === 0);
+      if (!items.length) { body.innerHTML = '<div class="text-sm text-slate-400">' + TT('لا توجد إشعارات بعد', 'No notifications yet', 'Aucune notification pour l’instant') + '</div>'; return; }
+      body.innerHTML = items.map(it => `
+        <div class="glass-panel rounded-xl p-3 border border-slate-200 dark:border-slate-700/50 flex items-start gap-3">
+          <i class="fa-solid ${it.kind === 'update' ? 'fa-rotate text-cyan-400' : 'fa-circle-plus text-emerald-400'} mt-0.5"></i>
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm">${esc(it.title)}</div>
+            <div class="text-[11px] text-slate-400">${fmtDate(it.ts)} &middot; ${it.kind === 'update' ? TT('تحديث', 'Update', 'Mise à jour') : TT('إضافة جديدة', 'New add-on', 'Nouvelle extension')}</div>
+          </div>
+        </div>`).join('');
+    } catch (e) {
+      body.innerHTML = '<div class="text-sm text-rose-400">' + esc(e.message) + '</div>';
+    }
+  };
 })();
 </script>
 </body>
