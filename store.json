@@ -113,11 +113,11 @@
   ],
   "items": [
     {
-      "title": "Update Linux Commands",
+      "title": "Test Update",
       "author": "ُE2 Store",
       "desc": "تحديث",
       "category": "fast",
-      "cmd": "wget -q --no-check-certificate https://raw.githubusercontent.com/Major309Robin/E2-Store/refs/heads/main/E2-store.ipk -O /tmp/E2-store.ipk && opkg install --force-reinstall /tmp/E2-store.ipk && rm -f /tmp/E2-store.ipk && init 4 && sleep 2 && init 3"
+      "cmd": "wget -q --no-check-certificate https://raw.githubusercontent.com/Major309Robin/E2-Store/refs/heads/main/E2-Store.ipk -O /tmp/E2-store.ipk && opkg install --force-reinstall /tmp/E2-store.ipk && rm -f /tmp/E2-store.ipk && init 4 && sleep 2 && init 3"
     },
     {
       "title": "Update SoftCam Keys",
