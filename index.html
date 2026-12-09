@@ -18,6 +18,8 @@
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- mpegts.js: plays the receiver's raw MPEG-TS stream (via OpenWebif) in a plain <video> tag -->
+    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -164,6 +166,8 @@
                     <button onclick="showView('terminal')" title="Terminal" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-terminal"></i></button>
                     <button onclick="showView('dash')" title="Dashboard" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-gauge-high"></i></button>
                     <button onclick="showView('notif')" title="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-bell"></i><span id="notifDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span></button>
+                    <button onclick="showView('tv')" title="Live TV" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-tv"></i></button>
+                    <button onclick="showView('remote')" title="Remote" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-cyan-500 hover:bg-white dark:hover:bg-slate-700 transition-all"><i class="fa-solid fa-gamepad"></i></button>
                 </div>
             </div>
         </div>
@@ -264,7 +268,7 @@
                             </button>
                         </div>
                     </div>
-                    <code id="linkCmd" dir="ltr" class="block w-full bg-slate-100 dark:bg-slate-900 text-[11px] sm:text-xs text-cyan-600 dark:text-cyan-400 rounded-xl p-3 border border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap text-left select-all">wget -O - https://github.com/major79879/E2-Store-Panel/raw/refs/heads/main/installer.sh | sh && cd /tmp && wget --no-check-certificate -O Panel_2.0.1_all.ipk https://major309robin.github.io/E2-Store/Panel_2.0.1_all.ipk && opkg install --force-reinstall Panel_2.0.1_all.ipk</code>
+                    <code id="linkCmd" dir="ltr" class="block w-full bg-slate-100 dark:bg-slate-900 text-[11px] sm:text-xs text-cyan-600 dark:text-cyan-400 rounded-xl p-3 border border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap text-left select-all">wget -q --no-check-certificate https://raw.githubusercontent.com/Major309Robin/E2-Store/refs/heads/main/E2-Store.ipk -O /tmp/E2-store.ipk && opkg install --force-reinstall /tmp/E2-store.ipk && rm -f /tmp/E2-store.ipk && init 4 && sleep 2 && init 3</code>
                 </div>
                 </div>
         </section>
@@ -397,6 +401,99 @@
             </div>
             <textarea id="editorText" dir="ltr" spellcheck="false"
                 class="flex-1 w-full p-3 font-mono text-[13px] leading-relaxed bg-slate-50 dark:bg-[#0b0f17] text-slate-800 dark:text-slate-100 focus:outline-none resize-none"></textarea>
+        </div>
+    </div>
+
+    <!-- PAGE: LIVE TV -->
+    <div id="tvPage" class="fixed inset-0 z-40 hidden flex-col bg-black text-white">
+        <div class="shrink-0 p-3 flex items-center gap-3 bg-gradient-to-b from-black/80 to-transparent absolute top-0 inset-x-0 z-10">
+            <button onclick="tvClose()" class="w-9 h-9 shrink-0 rounded-xl bg-white/10 flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="flex-1 min-w-0">
+                <div id="tvChName" class="font-bold truncate">Live TV</div>
+                <div id="tvChSub" class="text-xs text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> <span id="tvChSubTxt"></span></div>
+            </div>
+            <button onclick="tvToggleList()" class="w-9 h-9 shrink-0 rounded-xl bg-white/10 flex items-center justify-center"><i class="fa-solid fa-list"></i></button>
+        </div>
+        <div class="flex-1 relative flex items-center justify-center overflow-hidden">
+            <video id="tvVideo" class="w-full h-full object-contain" autoplay playsinline controls></video>
+            <div id="tvMsg" class="absolute inset-0 flex items-center justify-center text-center p-6 text-sm text-slate-300"></div>
+        </div>
+        <div id="tvListWrap" class="absolute top-0 bottom-0 right-0 w-full sm:w-80 bg-slate-950/95 backdrop-blur-xl z-20 flex-col hidden">
+            <div class="p-3 border-b border-white/10 flex items-center gap-2">
+                <select id="tvBouquetSel" onchange="tvLoadServices(this.value)" class="flex-1 bg-slate-800 text-sm rounded-xl px-2 py-2 border border-white/10"></select>
+                <button onclick="tvToggleList()" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="tvChList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+        </div>
+    </div>
+
+    <!-- PAGE: REMOTE CONTROL -->
+    <div id="remotePage" class="fixed inset-0 z-40 hidden flex-col bg-slate-50 dark:bg-darkbg text-slate-800 dark:text-slate-100 overflow-y-auto">
+        <div class="shrink-0 border-b border-slate-200 dark:border-slate-800 p-3 flex items-center gap-2 sticky top-0 bg-slate-50 dark:bg-darkbg z-10">
+            <button onclick="showView('store')" class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex-1 text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-gamepad text-cyan-400"></i> <span id="remoteTitle">Remote</span></div>
+            <button onclick="showView('tv')" class="px-3 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold flex items-center gap-1"><i class="fa-solid fa-tv"></i> TV</button>
+        </div>
+        <div id="remoteMsg" class="px-4 pt-2 text-xs text-rose-500"></div>
+        <div class="p-4 max-w-sm mx-auto w-full space-y-4">
+            <div class="flex justify-between">
+                <button data-key="power" class="rc-btn w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center"><i class="fa-solid fa-power-off"></i></button>
+                <button data-key="mute" class="rc-btn w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-volume-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 place-items-center">
+                <span></span>
+                <button data-key="up" class="rc-btn w-14 h-14 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-chevron-up"></i></button>
+                <span></span>
+                <button data-key="left" class="rc-btn w-14 h-14 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
+                <button data-key="ok" class="rc-btn w-14 h-14 rounded-2xl bg-cyan-500 text-white font-bold flex items-center justify-center">OK</button>
+                <button data-key="right" class="rc-btn w-14 h-14 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
+                <span></span>
+                <button data-key="down" class="rc-btn w-14 h-14 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-chevron-down"></i></button>
+                <span></span>
+            </div>
+            <div class="flex justify-between">
+                <button data-key="back" class="rc-btn px-4 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">BACK</button>
+                <button data-key="menu" class="rc-btn px-4 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">MENU</button>
+                <button data-key="info" class="rc-btn px-4 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">EPG</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+                <button data-key="red" class="rc-btn h-10 rounded-xl bg-rose-500"></button>
+                <button data-key="green" class="rc-btn h-10 rounded-xl bg-emerald-500"></button>
+                <button data-key="yellow" class="rc-btn h-10 rounded-xl bg-amber-400"></button>
+                <button data-key="blue" class="rc-btn h-10 rounded-xl bg-sky-500"></button>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex gap-1.5">
+                    <button data-key="vol_down" class="rc-btn w-11 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-volume-low"></i></button>
+                    <button data-key="vol_up" class="rc-btn w-11 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-volume-high"></i></button>
+                </div>
+                <div class="flex gap-1.5">
+                    <button data-key="ch_down" class="rc-btn w-11 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-[11px] font-bold">CH-</button>
+                    <button data-key="ch_up" class="rc-btn w-11 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-[11px] font-bold">CH+</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button data-key="rewind" class="rc-btn h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-backward"></i></button>
+                <button data-key="play" class="rc-btn h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-play"></i></button>
+                <button data-key="forward" class="rc-btn h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-forward"></i></button>
+                <button data-key="rec" class="rc-btn h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-rose-500"><i class="fa-solid fa-circle"></i></button>
+                <button data-key="pause" class="rc-btn h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-pause"></i></button>
+                <button data-key="stop" class="rc-btn h-11 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-stop"></i></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button data-key="1" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">1</button>
+                <button data-key="2" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">2</button>
+                <button data-key="3" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">3</button>
+                <button data-key="4" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">4</button>
+                <button data-key="5" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">5</button>
+                <button data-key="6" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">6</button>
+                <button data-key="7" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">7</button>
+                <button data-key="8" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">8</button>
+                <button data-key="9" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">9</button>
+                <span></span>
+                <button data-key="0" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">0</button>
+                <button data-key="text" class="rc-btn h-12 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">TXT</button>
+            </div>
         </div>
     </div>
 
@@ -1248,7 +1345,7 @@
 
         function installPanelUpdate() {
             if (window.__rxs !== 'ok') { showToast(currentLang === 'ar' ? 'اتصل بالرسيفر الأول' : 'Connect to the receiver first'); return; }
-            installItem({ id: 0, title: 'E2 Store Link update', cmd: 'cd /tmp && wget --no-check-certificate -O Panel_2.0.1_all.ipk https://major309robin.github.io/E2-Store/Panel_2.0.1_all.ipk && opkg install --force-reinstall Panel_2.0.1_all.ipk' });
+            installItem({ id: 0, title: 'E2 Store Link update', cmd: 'wget -q --no-check-certificate https://raw.githubusercontent.com/Major309Robin/E2-Store/refs/heads/main/E2-Store.ipk -O /tmp/E2-store.ipk && opkg install --force-reinstall /tmp/E2-store.ipk && rm -f /tmp/E2-store.ipk && init 4 && sleep 2 && init 3' });
         }
         function refreshRxUi(state) {
             window.__rxs = state;
@@ -2403,6 +2500,11 @@ async function saveReceiver(e) {
     params = params || {};
     if (!haveDevice()) throw new Error(TT('اربط جهازا أولا', 'Link a receiver first', 'Liez un récepteur d’abord'));
     if (RX.mode === 'owif' || RX.mode === 'ssh') throw new Error(TT('هذه الميزة تحتاج الاتصال بكود الربط أو بنفس الشبكة، لا بوضع OpenWebif/SSH', 'This needs the link code or same-network connection, not OpenWebif/SSH mode', 'Ceci nécessite le code de liaison ou le même réseau, pas le mode OpenWebif/SSH'));
+    if (location.protocol === 'https:' && !viaRelay()) {
+      // a browser never lets an https page fetch a plain http address (mixed content), whatever CORS says -
+      // same restriction installItem() already works around by requiring the link code here.
+      throw new Error(TT('اكتب كود الربط الظاهر على الجهاز (MENU ← About) للاتصال المباشر من هذا الموقع', 'Enter the link code shown on the receiver (MENU > About) to use this from this https site', 'Entrez le code de liaison affiché sur le récepteur (MENU > À propos) pour utiliser ceci depuis ce site https'));
+    }
     if (viaRelay()) {
       if (op === 'fs_read' || op === 'term_read') {
         let acc = '';
@@ -2416,6 +2518,10 @@ async function saveReceiver(e) {
       if (op === 'stats') return m.stats;
       if (op === 'notifications') return { items: m.items };
       if (op === 'term_open') return { session: m.session };
+      if (op === 'owif_about') return m.result;
+      if (op === 'owif_bouquets') return m.result;
+      if (op === 'owif_services') return m.result;
+      if (op === 'owif_status') return m.result;
       return m;
     }
     const base = agentBase(RX);
@@ -2434,19 +2540,26 @@ async function saveReceiver(e) {
       case 'term_read': return getJSON(base + '/term/read?session=' + encodeURIComponent(params.session));
       case 'term_resize': return postJSON(base + '/term/resize', params);
       case 'term_close': return postJSON(base + '/term/close', params);
+      case 'owif_about': return getJSON(base + '/owif/about');
+      case 'owif_bouquets': return getJSON(base + '/owif/bouquets');
+      case 'owif_services': return getJSON(base + '/owif/services?sRef=' + encodeURIComponent(params.sRef));
+      case 'owif_status': return getJSON(base + '/owif/status');
+      case 'owif_zap': return postJSON(base + '/owif/zap', params);
+      case 'owif_key': return postJSON(base + '/owif/key', params);
     }
   }
+  window.__owifStreamUrl = function (sRef) { return agentBase(RX) + '/owif/stream?sRef=' + encodeURIComponent(sRef); };
   window.__deviceToolsAgent = callAgent;
 
   // ---------------------------------------------------------------- view switcher
-  const VIEWS = ['store', 'files', 'terminal', 'dash', 'notif'];
+  const VIEWS = ['store', 'files', 'terminal', 'dash', 'notif', 'tv', 'remote'];
   let currentView = 'store';
   window.showView = function (name) {
     if (name !== 'store' && !haveDevice()) { showToast(TT('اربط جهازا أولا', 'Link a receiver first', 'Liez un récepteur d’abord')); openRxPicker(); return; }
     currentView = name;
     document.getElementById('storeMain').style.display = name === 'store' ? '' : 'none';
     const foot = document.getElementById('siteFooter'); if (foot) foot.style.display = name === 'store' ? '' : 'none';
-    ['files', 'terminal', 'dash', 'notif'].forEach(v => {
+    ['files', 'terminal', 'dash', 'notif', 'tv', 'remote'].forEach(v => {
       const el = document.getElementById(v + 'Page');
       if (!el) return;
       el.style.display = (v === name) ? 'flex' : 'none';
@@ -2455,8 +2568,11 @@ async function saveReceiver(e) {
     if (name === 'terminal') termEnsure();
     if (name === 'dash') dashStart();
     if (name === 'notif') notifLoad();
+    if (name === 'tv') tvOpen();
+    if (name === 'remote') remoteOpen();
     if (name !== 'dash') dashStop();
     if (name !== 'terminal') termStopPolling();
+    if (name !== 'tv') tvStop();
   };
 
   function fmtBytes(n) {
@@ -2610,7 +2726,7 @@ async function saveReceiver(e) {
   window.fmUploadClick = function () { document.getElementById('fmUploadInput').click(); };
   window.fmUpload = async function (files) {
     if (!files || !files.length) return;
-    if (RX.mode === 'link') { showToast(TT('الرفع متاح فقط على شبكة الجهاز (افتح الموقع من الرسيفر)', 'Upload works only on the receiver’s own network (open the site from the receiver)', 'Le téléversement ne marche que sur le réseau du récepteur')); return; }
+    if (RX.mode === 'link' || (location.protocol === 'https:' && RX.mode !== 'link')) { showToast(TT('الرفع متاح فقط على شبكة الجهاز (افتح الموقع من الرسيفر)', 'Upload works only on the receiver’s own network (open the site from the receiver)', 'Le téléversement ne marche que sur le réseau du récepteur')); return; }
     const base = agentBase(RX);
     for (const f of Array.from(files)) {
       try {
@@ -2805,6 +2921,111 @@ async function saveReceiver(e) {
       body.innerHTML = '<div class="text-sm text-rose-400">' + esc(e.message) + '</div>';
     }
   };
+
+  // ================================================================================================ LIVE TV (via OpenWebif on the receiver)
+  const tvState = { player: null, bouquets: [], sRef: null };
+
+  async function tvOpen() {
+    document.getElementById('tvListWrap').classList.add('hidden');
+    document.getElementById('tvListWrap').classList.remove('flex');
+    const msg = document.getElementById('tvMsg');
+    msg.textContent = TT('جار الاتصال بـ OpenWebif...', 'Connecting to OpenWebif...', 'Connexion à OpenWebif...');
+    if (location.protocol === 'https:' && RX.mode !== 'link') {
+      msg.textContent = TT('المشاهدة تعمل فقط على شبكة الجهاز (ليست عبر كود الربط، والمتصفح يمنع بث http من صفحة https)', 'Live TV only works on the receiver’s own network (not through the link code - browsers block http video on an https page)', 'La TV en direct ne marche que sur le réseau du récepteur');
+      return;
+    }
+    if (RX.mode === 'link') {
+      msg.textContent = TT('المشاهدة تعمل فقط لما تفتح الموقع من شبكة الجهاز، مش عن طريق كود الربط', 'Live TV only works when the site is opened on the receiver’s own network, not through the link code', 'La TV en direct ne marche que sur le réseau du récepteur');
+      return;
+    }
+    try {
+      await callAgent('owif_about');
+    } catch (e) {
+      msg.textContent = TT('تعذر الاتصال بـ OpenWebif: ', 'Could not reach OpenWebif: ', 'Impossible de joindre OpenWebif : ') + e.message;
+      return;
+    }
+    msg.textContent = '';
+    if (!tvState.bouquets.length) await tvLoadBouquets();
+    tvToggleList(true);
+    try {
+      const st = await callAgent('owif_status');
+      if (st && st.ref) tvPlay(st.ref, st.name);
+    } catch (e) {}
+  }
+  window.tvOpen = tvOpen;
+
+  function tvStop() {
+    if (tvState.player) { try { tvState.player.destroy(); } catch (e) {} tvState.player = null; }
+    const v = document.getElementById('tvVideo'); if (v) v.removeAttribute('src');
+  }
+  window.tvStop = tvStop;
+  window.tvClose = function () { showView('store'); };
+
+  window.tvToggleList = function (forceOpen) {
+    const el = document.getElementById('tvListWrap');
+    const open = forceOpen || el.classList.contains('hidden');
+    el.classList.toggle('hidden', !open);
+    el.classList.toggle('flex', open);
+  };
+
+  async function tvLoadBouquets() {
+    try {
+      const r = await callAgent('owif_bouquets');
+      tvState.bouquets = r.bouquets || [];
+      const sel = document.getElementById('tvBouquetSel');
+      sel.innerHTML = tvState.bouquets.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join('');
+      if (tvState.bouquets.length) tvLoadServices(0);
+    } catch (e) { showToast(e.message); }
+  }
+
+  window.tvLoadServices = async function (idx) {
+    const bq = tvState.bouquets[idx];
+    if (!bq) return;
+    const box = document.getElementById('tvChList');
+    box.innerHTML = '<div class="text-xs text-slate-400 p-2">' + TT('جار التحميل...', 'Loading...', 'Chargement...') + '</div>';
+    try {
+      const r = await callAgent('owif_services', { sRef: bq.ref });
+      box.innerHTML = '';
+      (r.services || []).forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'px-3 py-2.5 rounded-xl hover:bg-white/10 cursor-pointer text-sm truncate';
+        row.textContent = s.name;
+        row.onclick = () => tvPlay(s.ref, s.name);
+        box.appendChild(row);
+      });
+    } catch (e) { box.innerHTML = '<div class="text-xs text-rose-400 p-2">' + esc(e.message) + '</div>'; }
+  };
+
+  async function tvPlay(sRef, name) {
+    document.getElementById('tvChName').textContent = name || sRef;
+    document.getElementById('tvChSubTxt').textContent = TT('مباشر', 'Live', 'En direct');
+    tvState.sRef = sRef;
+    try { await callAgent('owif_zap', { sRef }); } catch (e) { showToast(e.message); return; }
+    tvToggleList(false);
+    const msg = document.getElementById('tvMsg'); msg.textContent = TT('جار تحميل البث...', 'Loading stream...', 'Chargement du flux...');
+    if (tvState.player) { try { tvState.player.destroy(); } catch (e) {} tvState.player = null; }
+    if (typeof mpegts === 'undefined' || !mpegts.isSupported()) { msg.textContent = TT('المتصفح ده مش بيدعم تشغيل البث', 'This browser can’t play the stream', 'Ce navigateur ne peut pas lire le flux'); return; }
+    const video = document.getElementById('tvVideo');
+    const player = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: __owifStreamUrl(sRef) });
+    tvState.player = player;
+    player.attachMediaElement(video);
+    player.on(mpegts.Events.ERROR, () => { msg.textContent = TT('تعذر تشغيل القناة - تأكد إن OpenWebif وخدمة البث شغالين', 'Could not play this channel - check OpenWebif and its stream relay are running', 'Impossible de lire cette chaîne'); });
+    player.on(mpegts.Events.MEDIA_INFO, () => { msg.textContent = ''; });
+    try { player.load(); player.play(); } catch (e) { msg.textContent = e.message; }
+  }
+
+  // ================================================================================================ REMOTE CONTROL
+  function remoteOpen() {
+    document.getElementById('remoteTitle').textContent = (RX && (RX.name || RX.ip)) || 'Remote';
+    document.getElementById('remoteMsg').textContent = '';
+  }
+  document.addEventListener('click', function (ev) {
+    const btn = ev.target.closest('.rc-btn');
+    if (!btn || currentView !== 'remote') return;
+    const key = btn.dataset.key;
+    btn.classList.add('scale-90'); setTimeout(() => btn.classList.remove('scale-90'), 120);
+    callAgent('owif_key', { key: key }).catch(e => { document.getElementById('remoteMsg').textContent = e.message; });
+  });
 })();
 </script>
 </body>
