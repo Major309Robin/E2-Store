@@ -1,18 +1,12 @@
 name: Build E2 Store APK
 
-# Put this file at .github/workflows/build-apk.yml in the Major309Robin/E2-Store repo,
-# and the "android/" project folder (from E2StoreApp-android-project.zip) at the repo root.
-# Every push to main rebuilds the app and republishes it as the "app_download" release asset -
-# the exact same thing the website's existing APK download link already points at - so nothing
-# else has to change for this to replace the current E2.Store.apk.
-
 on:
   push:
     branches: [ main ]
     paths:
       - 'android/**'
       - '.github/workflows/build-apk.yml'
-  workflow_dispatch: {}   # lets you trigger a rebuild manually from the Actions tab, with no code change
+  workflow_dispatch: {}
 
 permissions:
   contents: write
@@ -29,19 +23,45 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's own ubuntu-latest runners already ship the Android SDK (compileSdk 34 included),
-      # so there is no separate "set up Android SDK" step - one less moving part that can break.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        working-directory: android
-        run: gradle assembleDebug --no-daemon
+      - name: Locate Android project
+        id: loc
+        run: |
+          f=$(find android -maxdepth 3 \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::settings.gradle not found under android/. Folder structure:"
+            find android -maxdepth 3 | head -50
+            exit 1
+          fi
+          dir=$(dirname "$f")
+          echo "Project dir: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk E2.Store.apk
+      - name: Build debug APK
+        working-directory: ${{ steps.loc.outputs.dir }}
+        run: |
+          grep -q "android.useAndroidX" gradle.properties 2>/dev/null || echo "android.useAndroidX=true" >> gradle.properties
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Find and rename APK
+        run: |
+          apk=$(find android -name "*debug*.apk" | head -n 1)
+          if [ -z "$apk" ]; then
+            echo "::error::No APK found"
+            find android -name "*.apk"
+            exit 1
+          fi
+          echo "Found: $apk"
+          cp "$apk" E2.Store.apk
 
       - name: Publish to the app_download release
         uses: softprops/action-gh-release@v2
