@@ -29,11 +29,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub's own ubuntu-latest runners already ship the Android SDK (compileSdk 34 included),
+      # so there is no separate "set up Android SDK" step - one less moving part that can break.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
 
       - name: Build debug APK
         working-directory: android
