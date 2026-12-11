@@ -606,6 +606,9 @@
 
     <!-- JAVASCRIPT & I18N DICTIONARY & DATABASE -->
     <script>
+        // The Android app (WebView) is allowed to call the receiver's plain-http agent from this https page; a normal browser is not.
+        const IN_APP = /E2StoreApp/i.test(navigator.userAgent);
+        const HTTPS_BLOCKS = location.protocol === 'https:' && !IN_APP;
         const TRANSLATIONS = {
             ar: {
                 downloads_title: "الروابط الأساسية - حمّل التطبيق",
@@ -1401,7 +1404,7 @@ async function saveReceiver(e) {
             e.preventDefault();
             const _c = normCode(rxCode.value);
             if (_c && _c.length !== 20) { showToast(currentLang === 'ar' ? 'كود الربط لازم يكون 20 حرف/رقم' : 'The link code must be 20 characters'); return; }
-            if (!_c && location.protocol === 'https:') { showToast(currentLang === 'ar' ? 'اكتب كود الربط الظاهر على الجهاز (MENU ← About)' : 'Enter the link code shown on the receiver (MENU > About)'); return; }
+            if (!_c && HTTPS_BLOCKS) { showToast(currentLang === 'ar' ? 'اكتب كود الربط الظاهر على الجهاز (MENU ← About)' : 'Enter the link code shown on the receiver (MENU > About)'); return; }
             if (!_c && !rxIp.value.trim()) { showToast('Enter the receiver IP'); return; }
             RX = readRxForm();
             localStorage.setItem('e2receiver', JSON.stringify(RX));
@@ -1542,8 +1545,8 @@ async function saveReceiver(e) {
                     box.textContent = T('t_agent_ok', d.version, d.host || '', d.python);
                     RX = Object.assign(RX || {}, cfg); localStorage.setItem('e2receiver', JSON.stringify(RX)); refreshRxUi('ok'); loadCatalog(false);
                 } catch (err) {
-                    box.className = location.protocol === 'https:' ? 'text-xs text-amber-400' : 'text-xs text-red-400';
-                    box.textContent = location.protocol === 'https:'
+                    box.className = HTTPS_BLOCKS ? 'text-xs text-amber-400' : 'text-xs text-red-400';
+                    box.textContent = HTTPS_BLOCKS
                         ? (currentLang === 'ar'
                             ? 'ℹ المتصفح بيمنع الاتصال بالرسيفر من صفحة https. افتح الصفحة من الرسيفر نفسه (http://' + cfg.ip + ':' + (cfg.webPort || 8765) + ').'
                             : 'ℹ The browser blocks connecting to the receiver from an https page. Open the page from the receiver itself (http://' + cfg.ip + ':' + (cfg.webPort || 8765) + ').')
@@ -1559,7 +1562,7 @@ async function saveReceiver(e) {
                     RX = Object.assign(RX || {}, cfg); localStorage.setItem('e2receiver', JSON.stringify(RX)); refreshRxUi('ok'); loadCatalog(false);
                 } catch (err) {
                     box.className = 'text-xs text-red-400';
-                    box.textContent = location.protocol === 'https:'
+                    box.textContent = HTTPS_BLOCKS
                         ? T('t_owif_mixed')
                         : T('t_owif_down');
                 }
@@ -1581,7 +1584,7 @@ async function saveReceiver(e) {
         async function installItem(id) {
             const item = (typeof id === 'object') ? id : COMMANDS.find(c => c.id === id); if (!item) return;
             if (!RX) { showToast(T('t_link_first')); openModal('receiverModal'); return; }
-            if (location.protocol === 'https:' && RX && RX.mode === 'agent') {
+            if (HTTPS_BLOCKS && RX && RX.mode === 'agent') {
                 showToast(currentLang === 'ar' ? 'اكتب كود الربط الظاهر على الجهاز (MENU ← About) للاتصال المباشر' : 'Enter the link code shown on the receiver (MENU > About) to connect directly');
                 openModal('receiverModal'); return;
             }
@@ -1622,10 +1625,10 @@ async function saveReceiver(e) {
                 } catch (err) {
                     icon.className = 'fa-solid fa-circle-xmark text-red-400 text-xl';
                     st.textContent = T('i_agent_fail');
-                    log.textContent = location.protocol === 'https:'
+                    log.textContent = HTTPS_BLOCKS
                         ? T('t_https', 'http://' + RX.ip + ':' + (RX.webPort || 8765))
                         : T('i_agent_hint');
-                    if (location.protocol === 'https:') {
+                    if (HTTPS_BLOCKS) {
                         const _a = document.createElement('a');
                         _a.href = 'http://' + RX.ip + ':' + (RX.webPort || 8765) + '/';
                         _a.target = '_self';
@@ -1660,7 +1663,7 @@ async function saveReceiver(e) {
                 } catch (err) {
                     icon.className = 'fa-solid fa-circle-xmark text-red-400 text-xl';
                     st.textContent = T('i_owif_down');
-                    log.textContent = location.protocol === 'https:' ? T('i_owif_https_log') : String(err);
+                    log.textContent = HTTPS_BLOCKS ? T('i_owif_https_log') : String(err);
                     refreshRxUi('bad');
                 }
                 return;
@@ -2246,7 +2249,7 @@ async function saveReceiver(e) {
     e.preventDefault();
     const c = normCode(rxCode.value);
     if (c && c.length !== 20) { showToast(L3('كود الربط يجب أن يكون 20 حرفا/رقما', 'The link code must be 20 characters', 'Le code de liaison doit comporter 20 caractères')); return; }
-    if (!c && location.protocol === 'https:') { showToast(L3('اكتب كود الربط الظاهر على الجهاز (MENU ← About)', 'Enter the link code shown on the receiver (MENU > About)', 'Saisissez le code affiché sur le récepteur (MENU > About)')); return; }
+    if (!c && HTTPS_BLOCKS) { showToast(L3('اكتب كود الربط الظاهر على الجهاز (MENU ← About)', 'Enter the link code shown on the receiver (MENU > About)', 'Saisissez le code affiché sur le récepteur (MENU > About)')); return; }
     if (!c && !rxIp.value.trim()) { showToast(L3('اكتب عنوان IP الجهاز', 'Enter the receiver IP', 'Saisissez l’adresse IP')); return; }
     const dev = readRxForm(); dev.uid = editing || mkuid();
     const list = getList(); const i = list.findIndex(d => d.uid === dev.uid);
@@ -2351,7 +2354,7 @@ async function saveReceiver(e) {
     drawScan(found, scanned);
   };
   async function browserScan(addFound, progress) {
-    if (location.protocol === 'https:') return false;          // browsers block http requests from https pages: the receiver must do the scan
+    if (HTTPS_BLOCKS) return false;          // browsers block http requests from https pages: the receiver must do the scan
     const prefixes = new Set(['192.168.1', '192.168.0', '192.168.2', '192.168.100', '10.0.0', '10.0.1']);
     const m = location.hostname.match(/^(\d+\.\d+\.\d+)\.\d+$/); if (m) prefixes.add(m[1]);
     getList().forEach(d => { const q = String(d.ip || '').match(/^(\d+\.\d+\.\d+)\.\d+$/); if (q) prefixes.add(q[1]); });
@@ -2375,7 +2378,7 @@ async function saveReceiver(e) {
     found.forEach(d => rows.push({ ip: d.ip, host: d.host, code: d.code, online: true, saved: savedByCode.has(normCode(d.code)) ? savedByCode.get(normCode(d.code)) : null }));
     saved.forEach(d => { if (!(d.code && found.has(normCode(d.code))) && !(d.ip && [...found.values()].some(f => f.ip === d.ip))) rows.push({ ip: d.ip, host: d.name, code: d.code, online: false, saved: d }); });
     const msg = $('scanMsg');
-    if (!scanned && !found.size && !saved.length) { msg.textContent = location.protocol === 'https:'
+    if (!scanned && !found.size && !saved.length) { msg.textContent = HTTPS_BLOCKS
       ? L3('المتصفح يمنع المسح من صفحة https. افتح الموقع على الشبكة بالعنوان http://IP-الجهاز:8765 (المسح يشتغل تلقائيا بدون ربط)، أو اربط جهازا واحدا بالكود.', 'Browsers block scanning from an https page. Open the site over http://RECEIVER-IP:8765 (scan then works with nothing linked), or link one receiver by code.', 'Le navigateur bloque la recherche depuis une page https. Ouvrez http://IP-DU-RECEPTEUR:8765 (la recherche marche sans liaison), ou liez un récepteur par code.')
       : L3('لم يتم العثور على أجهزة على الشبكة', 'No receivers found on the network', 'Aucun récepteur trouvé sur le réseau'); $('scanList').textContent = ''; return; }
     const on = rows.filter(r => r.online).length;
@@ -2508,7 +2511,7 @@ async function saveReceiver(e) {
     params = params || {};
     if (!haveDevice()) throw new Error(TT('اربط جهازا أولا', 'Link a receiver first', 'Liez un récepteur d’abord'));
     if (RX.mode === 'owif' || RX.mode === 'ssh') throw new Error(TT('هذه الميزة تحتاج الاتصال بكود الربط أو بنفس الشبكة، لا بوضع OpenWebif/SSH', 'This needs the link code or same-network connection, not OpenWebif/SSH mode', 'Ceci nécessite le code de liaison ou le même réseau, pas le mode OpenWebif/SSH'));
-    if (location.protocol === 'https:' && !viaRelay()) {
+    if (HTTPS_BLOCKS && !viaRelay()) {
       // a browser never lets an https page fetch a plain http address (mixed content), whatever CORS says -
       // same restriction installItem() already works around by requiring the link code here.
       throw new Error(TT('اكتب كود الربط الظاهر على الجهاز (MENU ← About) للاتصال المباشر من هذا الموقع', 'Enter the link code shown on the receiver (MENU > About) to use this from this https site', 'Entrez le code de liaison affiché sur le récepteur (MENU > À propos) pour utiliser ceci depuis ce site https'));
@@ -2734,7 +2737,7 @@ async function saveReceiver(e) {
   window.fmUploadClick = function () { document.getElementById('fmUploadInput').click(); };
   window.fmUpload = async function (files) {
     if (!files || !files.length) return;
-    if (RX.mode === 'link' || (location.protocol === 'https:' && RX.mode !== 'link')) { showToast(TT('الرفع متاح فقط على شبكة الجهاز (افتح الموقع من الرسيفر)', 'Upload works only on the receiver’s own network (open the site from the receiver)', 'Le téléversement ne marche que sur le réseau du récepteur')); return; }
+    if (RX.mode === 'link' || (HTTPS_BLOCKS && RX.mode !== 'link')) { showToast(TT('الرفع متاح فقط على شبكة الجهاز (افتح الموقع من الرسيفر)', 'Upload works only on the receiver’s own network (open the site from the receiver)', 'Le téléversement ne marche que sur le réseau du récepteur')); return; }
     const base = agentBase(RX);
     for (const f of Array.from(files)) {
       try {
@@ -2938,7 +2941,7 @@ async function saveReceiver(e) {
     document.getElementById('tvListWrap').classList.remove('flex');
     const msg = document.getElementById('tvMsg');
     msg.textContent = TT('جار الاتصال بـ OpenWebif...', 'Connecting to OpenWebif...', 'Connexion à OpenWebif...');
-    if (location.protocol === 'https:' && RX.mode !== 'link') {
+    if (HTTPS_BLOCKS && RX.mode !== 'link') {
       msg.textContent = TT('المشاهدة تعمل فقط على شبكة الجهاز (ليست عبر كود الربط، والمتصفح يمنع بث http من صفحة https)', 'Live TV only works on the receiver’s own network (not through the link code - browsers block http video on an https page)', 'La TV en direct ne marche que sur le réseau du récepteur');
       return;
     }
