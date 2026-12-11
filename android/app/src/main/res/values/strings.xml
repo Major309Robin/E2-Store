@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">E2 Store</string>
+    <!-- The one thing you would change to point this app at a different site/fork. -->
+    <string name="home_url" translatable="false">https://major309robin.github.io/E2-Store/</string>
+    <string name="no_file_picker">No file picker app found</string>
+    <string name="downloading">Downloading %1$s…</string>
+</resources>

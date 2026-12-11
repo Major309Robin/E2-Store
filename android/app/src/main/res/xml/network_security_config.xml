@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The site itself is served over https, but the Files / Terminal / Dashboard / Live TV tabs
+  talk directly to the receiver's own agent over plain http on the local network (e.g.
+  http://192.168.1.64:8765). A normal mobile browser blocks that as "mixed content"; this
+  app is explicitly allowed to make that connection, which is the main reason to use the
+  app instead of a browser tab for those features.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
